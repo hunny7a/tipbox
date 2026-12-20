@@ -48,12 +48,15 @@ body.pg{background:radial-gradient(900px 480px at 85% -10%,#b4530955,transparent
 #cel i{position:absolute;bottom:-40px;font-style:normal;animation:rise 4s linear forwards}@keyframes pop{from{transform:scale(.3);opacity:0}}@keyframes rise{to{transform:translateY(-110vh) rotate(40deg);opacity:0}}
 #last{display:none;zoom:var(--kg,2.2);width:292px;margin-bottom:4px;background:#000a;color:#fff;border-radius:12px;padding:8px 14px;font-weight:700;will-change:opacity;animation:fl 1.6s ease-in-out infinite}@keyframes fl{50%{opacity:.45}}
 label.ak{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--mut);margin:14px 0 0;line-height:1.5}.ak input{width:18px;height:18px;padding:0;margin-top:3px;flex:none}.ak a,.trust a{color:var(--ac)}.pri:disabled{background:var(--bd);color:var(--mut);cursor:not-allowed}
+#lbw{position:fixed;pointer-events:none}#lb{display:none;width:380px;zoom:var(--kl,1.2);background:#000b;color:#fff;border-radius:12px;padding:8px 12px;font-size:14px}
+#lb .lh{font-weight:800;letter-spacing:1px;color:#f59e0b;font-size:12px;margin-bottom:4px}#lb .lr{display:flex;justify-content:space-between;gap:8px;padding:3px 0;animation:lbIn .5s both}#lb .lr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@keyframes lbIn{from{opacity:0;transform:translateX(30px)}}
 </style></head><body>
-<div class="wrap" id="app"></div><div id="ovr"><div id="stage"></div><div id="bt"><div id="last"></div><div id="goalbar"></div></div></div>
+<div class="wrap" id="app"></div><div id="lbw"><div id="lb"></div></div><div id="ovr"><div id="stage"></div><div id="bt"><div id="last"></div><div id="goalbar"></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getDatabase,ref,get,set,onValue,onChildAdded,query,orderByChild,startAt,limitToLast} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import {getDatabase,ref,get,set,onValue,onChildAdded,onChildChanged,query,orderByChild,startAt,limitToLast} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 const app=initializeApp({apiKey:"AIzaSyDIIhXiwqektV6FJZyN0E3sehT_mT8qShA",authDomain:"mytipbox-13590.firebaseapp.com",
 databaseURL:"https://mytipbox-13590-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"mytipbox-13590",appId:"1:846336716098:web:ff63d307fc0c40d04fecdb"});
 const db=getDatabase(app),$=id=>document.getElementById(id);
@@ -94,10 +97,17 @@ if(isOv){ // ---------- overlay: #overlay/SECRET  |  /novoice (OBS)  |  /voiceon
   const layout=()=>{const U=innerWidth/1920,k=(+cfg.ovScale||1.75)*U,o=$("ovr"),m=((cfg.ovMargin!=null)?+cfg.ovMargin:24)*U+"px";
     document.documentElement.style.setProperty("--k",k);o.style.width=(380*k)+"px";const gs=+cfg.goalScale||1.15,qr=((cfg.qrSpace!=null)?+cfg.qrSpace:280)*U;document.documentElement.style.setProperty("--kg",k*gs);$("bt").style.width=(380*k)+"px";$("goalbar").style.width=(380/gs)+"px";$("last").style.width=((380*k-qr)/(k*gs))+"px";
     o.style.top=((cfg.ovTop!=null)?+cfg.ovTop:165)*U+"px";o.style.bottom=((cfg.ovBottom!=null)?+cfg.ovBottom:24)*U+"px";
+    const kl=(+cfg.lbScale||1.2)*U,w=$("lbw");document.documentElement.style.setProperty("--kl",kl);w.style.width=(380*kl)+"px";w.style.top=((cfg.lbTop!=null?+cfg.lbTop:12)*U)+"px";
+    if(cfg.lbSide==="left"){w.style.left=m;w.style.right="auto"}else{w.style.right=m;w.style.left="auto"}
     if(cfg.ovSide==="left"){o.style.left=m;o.style.right="auto"}else{o.style.right=m;o.style.left="auto"}};
-  onValue(ref(db,"pub/cfg"),s=>{cfg=s.val()||{};layout();bar();showLast()});
+  onValue(ref(db,"pub/cfg"),s=>{cfg=s.val()||{};layout();bar();showLast();drawLB()});
   const dsec=a=>{const x=a.cents/100;return +(x<50?cfg.dur1:x<100?cfg.dur2:x<500?cfg.dur3:x<1000?cfg.dur4:cfg.dur5)||+cfg.minShow||10};
-  let lastA=null;const showLast=()=>{const e=$("last");if(voiceOnly||!lastA||lastA.ts<(+cfg.streamBase||0)){e.style.display="none";return}e.style.display="block";e.textContent="Last tip: "+cl(lastA.name).slice(0,30)+" · "+inr(lastA.cents)};
+  const ALL=new Map();let lastA=null;const showLast=()=>{const e=$("last");if(voiceOnly||!lastA||lastA.ts<(+cfg.streamBase||0)){e.style.display="none";return}e.style.display="block";e.textContent="Last tip: "+cl(lastA.name).slice(0,30)+" · "+inr(lastA.cents)};
+  let lbSig="";const lbData=()=>{const m=new Map(),b=+cfg.lbBase||0;ALL.forEach(a=>{if(a.ts<b||a.status==="rejected"||a.status==="test")return;const n=cl(a.name).slice(0,30)||"Anonymous",k=n.toLowerCase(),e=m.get(k)||{n,c:0};e.c+=a.cents;m.set(k,e)});return[...m.values()].sort((x,y)=>y.c-x.c).slice(0,4)};
+  const drawLB=()=>{const e=$("lb");if(voiceOnly||chat||cfg.lbOn!=="on"){e.style.display="none";lbSig="";return}const L=lbData(),sg=JSON.stringify(L);if(!L.length){e.style.display="none";lbSig="";return}
+    e.style.display="block";if(sg===lbSig)return;lbSig=sg;e.innerHTML='<div class="lh">TOP SUPPORTERS</div>'+L.map((x,i)=>'<div class="lr" style="animation-delay:'+(i*.12)+'s"><span>'+["🥇","🥈","🥉","4."][i]+" "+esc(x.n)+"</span><b>"+inr(x.c)+"</b></div>").join("")};
+  const recompute=()=>{total=0;ALL.forEach(a=>{if(cnt(a))total+=a.cents});bar();showLast();drawLB()};
+  onChildChanged(ref(db,"alerts/"+K),s=>{ALL.set(s.key,s.val());recompute()});
   const celebrate=()=>{if(voiceOnly)return;const e=document.createElement("div");e.id="cel";
     e.innerHTML='<div class="cp">🎉 GOAL POORA HO GAYA! 🎉<small>'+esc(cfg.goalTitle||"")+'</small></div>'+Array.from({length:26},(_,i)=>'<i style="left:'+(Math.random()*100)+'%;animation-delay:'+(Math.random()*1.5)+'s;font-size:'+(18+Math.random()*20)+'px">'+["🎉","₹","💸","✨"][i%4]+"</i>").join("");
     document.body.appendChild(e);try{ding.currentTime=0;ding.play().catch(()=>{})}catch(x){}setTimeout(()=>e.remove(),9000)};
@@ -105,8 +115,8 @@ if(isOv){ // ---------- overlay: #overlay/SECRET  |  /novoice (OBS)  |  /voiceon
   const rows=[],drawChat=()=>{if(!chat)return;$("stage").innerHTML=rows.map(a=>'<div class="alert" style="margin-bottom:10px;animation:none"><div class="h" style="background:'+tier(a.cents)+'"><span>'+esc(cl(a.name).slice(0,30))+'</span><span>'+inr(a.cents)+'</span></div>'+(a.msg?'<div class="b">'+esc(cl(a.msg))+'</div>':"")+"</div>").join("")};
   const base=()=>+cfg.goalBase||0,seen=new Set(),cnt=a=>a.ts>=base()&&a.status!=="rejected"&&a.status!=="test";
   const snap=await get(ref(db,"alerts/"+K));
-  snap.forEach(c=>{seen.add(c.key);const a=c.val();if(cnt(a))total+=a.cents;if(a.status!=="test"&&a.status!=="rejected"){rows.push(a);if(!lastA||a.ts>lastA.ts)lastA=a}});rows.sort((x,y)=>y.ts-x.ts);rows.length=Math.min(rows.length,4);bar();drawChat();showLast();
-  onChildAdded(ref(db,"alerts/"+K),s=>{const a=s.val();if(seen.has(s.key))return;seen.add(s.key);const T=(+cfg.goalTarget||1)*100,was=total>=T;if(cnt(a))total+=a.cents;bar();if(!was&&total>=T&&cnt(a))celebrate();if(a.status!=="test"&&a.status!=="rejected"){lastA=a;showLast()}if(chat){rows.unshift(a);rows.length=Math.min(rows.length,4);drawChat();return}queue.push(a);if(busy)cut=true;pump()});
+  snap.forEach(c=>{seen.add(c.key);const a=c.val();ALL.set(c.key,a);if(cnt(a))total+=a.cents;if(a.status!=="test"&&a.status!=="rejected"){rows.push(a);if(!lastA||a.ts>lastA.ts)lastA=a}});rows.sort((x,y)=>y.ts-x.ts);rows.length=Math.min(rows.length,4);bar();drawChat();showLast();drawLB();
+  onChildAdded(ref(db,"alerts/"+K),s=>{const a=s.val();if(seen.has(s.key))return;seen.add(s.key);ALL.set(s.key,a);const T=(+cfg.goalTarget||1)*100,was=total>=T;if(cnt(a))total+=a.cents;bar();if(!was&&total>=T&&cnt(a))celebrate();if(a.status!=="test"&&a.status!=="rejected"){lastA=a;showLast()}drawLB();if(chat){rows.unshift(a);rows.length=Math.min(rows.length,4);drawChat();return}queue.push(a);if(busy)cut=true;pump()});
 }else{ // ---------- Tip page ----------
   const WIN=10*60*1000;document.body.classList.add("pg");let AC="#f59e0b",STOP=false;
   const cv=document.createElement("canvas");cv.id="pt";document.body.prepend(cv);const cx=cv.getContext("2d"),P=[],SY=["₹","💸","₹","💰"];

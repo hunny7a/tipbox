@@ -15,6 +15,7 @@ button{background:linear-gradient(90deg,#f59e0b,#ef4444);color:#1c1917;font-weig
 <h2 style="margin-top:18px">Overlay, voice aur website theme</h2><div class="g2" id="adv"></div><label>Overlay secret key (OBS link ke liye)</label><input id="f_key"><button id="sv">Save</button><span id="ok" class="m"></span></div>
 <div class="c"><h2>OBS aur links</h2><div class="m">Overlay (OBS Browser Source):</div><code id="ou"></code><br><button class="g" id="co">Copy overlay link</button><button class="g" id="ct">Copy tip page link</button>
 <br><button class="g" id="ts">Test alert bhejo</button><button class="g" id="cl">Goal celebration test</button><button class="r" id="da">Saare alerts delete karo</button></div>
+<div class="c"><h2>Leaderboard control (kisi ka naam hatao)</h2><div id="lbc"></div><div id="lbh" class="m" style="margin-top:10px"></div></div>
 <div class="c"><h2>Chat (sirf aapke liye, stream pe nahi dikhta)</h2><div id="ch" style="max-height:360px;overflow:auto"></div></div>
 <div class="c"><h2>Recent tips</h2><div id="rt"></div></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -34,7 +35,13 @@ function chat(){const ch=$("ch"),atB=ch.scrollTop+ch.clientHeight>=ch.scrollHeig
  const L=all.filter(a=>a.msg&&a.status!=="rejected"&&a.status!=="test").sort((a,b)=>a.ts-b.ts).slice(-40);
  ch.innerHTML=L.map(a=>'<div style="margin:8px 0"><b>'+esc(a.name||"")+'</b> <span class="m">'+inr(a.cents)+" · "+new Date(a.ts).toLocaleTimeString("en-IN")+'</span><div style="background:#2e2620;border-radius:12px;padding:8px 12px;margin-top:4px;word-break:break-word">'+esc(a.msg)+"</div></div>").join("")||'<div class="m">Abhi koi message nahi.</div>';
  if(atB)ch.scrollTop=ch.scrollHeight}
-function draw(){chat();const base=+cfg.goalBase||0,raised=all.filter(a=>a.ts>=base&&a.status!=="rejected"&&a.status!=="test").reduce((x,a)=>x+a.cents,0),t=+cfg.goalTarget||1,p=Math.min(100,raised/100/t*100);
+const cl=t=>String(t||"").replace(/[\u0000-\u001f\u007f<>]/g," ").replace(/(.)\1{5,}/g,"$1$1$1").slice(0,120);
+function lbc(){const b=+cfg.lbBase||0,hid=String(cfg.lbHide||"").split("|").filter(Boolean),m=new Map();
+ all.forEach(a=>{if(a.ts<b||a.status==="rejected"||a.status==="test")return;const n=cl(a.name).slice(0,30)||"Anonymous",k=n.toLowerCase().replace(/\|/g," "),e=m.get(k)||{n,k,c:0};e.c+=a.cents;m.set(k,e)});
+ const L=[...m.values()].sort((x,y)=>y.c-x.c).filter(x=>!hid.includes(x.k)).slice(0,10);
+ $("lbc").innerHTML=L.map((x,i)=>'<div class="row"><span>'+(i+1)+". <b>"+esc(x.n)+"</b></span><span>"+inr(x.c)+' <button class="r" data-h="'+esc(x.k)+'">Hide</button></span></div>').join("")||'<div class="m">Abhi koi supporter nahi.</div>';
+ $("lbh").innerHTML=hid.length?"Hidden (wapas dikhane ke liye dabao):<br>"+hid.map(k=>'<button class="g" data-u="'+esc(k)+'">'+esc(k)+" ✕</button>").join(""):""}
+function draw(){chat();lbc();const base=+cfg.goalBase||0,raised=all.filter(a=>a.ts>=base&&a.status!=="rejected"&&a.status!=="test").reduce((x,a)=>x+a.cents,0),t=+cfg.goalTarget||1,p=Math.min(100,raised/100/t*100);
  $("gt").textContent=cfg.goalTitle||"Goal set nahi";$("gb").style.width=p+"%";$("gs").textContent=inr(raised)+" / ₹"+t.toLocaleString("en-IN")+" ("+Math.round(p)+"%)";
  const u=new URL("index.html#overlay/"+key+"/novoice",location.href).href;$("ou").textContent=key?u:"Pehle secret key save karo";$("co").onclick=()=>navigator.clipboard.writeText(u);
  $("ct").onclick=()=>navigator.clipboard.writeText(new URL("index.html",location.href).href);
@@ -47,6 +54,8 @@ onAuthStateChanged(auth,u=>{$("si").style.display=u?"none":"";$("so").style.disp
  onValue(ref(db,"alerts"),s=>{all=[];s.forEach(k=>k.forEach(c=>{all.push({...c.val(),_p:k.key+"/"+c.key})}));draw()},()=>{})});
 $("sv").onclick=async()=>{const d={};F.forEach(k=>{const v=$("f_"+k).value.trim();d[k]=v===""?null:(NUM.includes(k)?+v:v)});
  try{await update(ref(db,"pub/cfg"),d);await set(ref(db,"owner/key"),$("f_key").value.trim());$("ok").textContent="Save ho gaya ✓"}catch(e){$("ok").textContent="Error: "+e.code}};
+$("lbc").onclick=e=>{const b=e.target.closest("button[data-h]");if(!b)return;const h=String(cfg.lbHide||"").split("|").filter(Boolean);h.push(b.dataset.h);update(ref(db,"pub/cfg"),{lbHide:[...new Set(h)].join("|")})};
+$("lbh").onclick=e=>{const b=e.target.closest("button[data-u]");if(!b)return;update(ref(db,"pub/cfg"),{lbHide:String(cfg.lbHide||"").split("|").filter(x=>x&&x!==b.dataset.u).join("|")||null})};
 $("rt").onclick=e=>{const b=e.target.closest("button[data-p]");if(b&&confirm("Status badlein?"))update(ref(db,"alerts/"+b.dataset.p),{status:b.dataset.s})};
 $("ns").onclick=()=>confirm("Last tip badge reset karein? (goal waisa hi rahega)")&&update(ref(db,"pub/cfg"),{streamBase:Date.now()});
 $("lr").onclick=()=>confirm("Leaderboard reset karein? (purane tips ka record rahega)")&&update(ref(db,"pub/cfg"),{lbBase:Date.now()});

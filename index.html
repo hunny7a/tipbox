@@ -56,10 +56,15 @@ label.ak{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(-
 body.nt #lb,body.nt #goalbar,body.nt #last{background:linear-gradient(135deg,#1a0833f0,#0b0418e0);border:2px solid #a855f7;border-radius:14px;box-shadow:0 0 12px #a855f799,inset 0 0 10px #7c3aed55;color:#fff}
 body.nt #lb .lh{color:#e9d5ff;font-size:14px;font-style:italic}body.nt .g{background:#ffffff22}body.nt .g i{background:linear-gradient(90deg,#c084fc,#7c3aed)}body.nt #goalbar b,body.nt #last{text-shadow:0 0 8px #c084fc}
 @keyframes hotp{50%{background:#a855f755;text-shadow:0 0 12px #facc15}}#lb .lr.hot{animation:lbIn .5s both,hotp 1s ease-in-out .5s 8;border-radius:8px}#lb .lr.hot span::before{content:"✨ "}
-#chw{display:none;position:fixed;left:0;align-items:flex-end;gap:8px;opacity:0;pointer-events:none;z-index:5}#chi{display:block}#chi.walk{animation:walk .45s ease-in-out infinite}@keyframes walk{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(2deg)}}
-#chb{zoom:var(--kb,1.2);max-width:340px;margin-bottom:60px;padding:10px 16px;border:2px solid #a855f7;border-radius:14px;background:linear-gradient(135deg,#1a0833f0,#0b0418ee);color:#fff;font-weight:700;font-size:15px;line-height:1.35;box-shadow:0 0 12px #a855f799;text-shadow:0 0 8px #c084fc;transform:scale(0);transform-origin:left bottom;transition:transform .5s cubic-bezier(.2,1.4,.4,1)}#chb.on{transform:scale(1)}#chb small{display:block;color:#c084fc;letter-spacing:2px;font-size:11px}
+
+
+#chw{position:fixed;left:0;display:none;opacity:0;pointer-events:none}
+#chs{position:absolute;left:0;bottom:0;background:url(batv_walk.png) 0 0/600% 100% no-repeat}#chs.walk{animation:wk .6s steps(1) infinite}#chs.fl{transform:scaleX(-1)}
+@keyframes wk{0%{background-position:0 0}16.66%{background-position:20% 0}33.33%{background-position:40% 0}50%{background-position:60% 0}66.66%{background-position:80% 0}83.33%{background-position:100% 0}}
+#chp{position:absolute;bottom:0;display:none;transform-origin:bottom center;transform:scale(.4);opacity:0;transition:transform .45s cubic-bezier(.2,1.4,.4,1),opacity .3s}#chp.on{transform:scale(1);opacity:1}
+#chp img{display:block;height:100%}#chb{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;color:#1a1033;font-weight:800;line-height:1.1;overflow:hidden;box-sizing:border-box;padding:1%}
 </style></head><body>
-<div class="wrap" id="app"></div><div id="lbw"><div id="lb"></div></div><div id="bnw"><div id="bn"></div></div><div id="chw"><img id="chi" src="batv_char.png" alt="" onerror="this.style.display='none'"><div id="chb"></div></div><div id="ovr"><div id="stage"></div><div id="bt"><div id="last"></div><div id="goalbar"></div></div></div>
+<div class="wrap" id="app"></div><div id="lbw"><div id="lb"></div></div><div id="bnw"><div id="bn"></div></div><div id="chw"><div id="chs"></div><div id="chp"><img src="batv_pose.png" alt=""><div id="chb"></div></div></div><div id="ovr"><div id="stage"></div><div id="bt"><div id="last"></div><div id="goalbar"></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -121,15 +126,16 @@ if(isOv){ // ---------- overlay: #overlay/SECRET  |  /novoice (OBS)  |  /voiceon
     if(voiceOnly||chat||cfg.bnOn!=="on"){e.style.display="none";e.classList.remove("on");return}
     e.style.display="block";e.innerHTML=(NT()?crown("#fbbf24"):"")+"UPI &nbsp;·&nbsp; "+esc(cfg.bnText||"GIVE SUPPORT & BE A PART OF THE FAMILY")+HEART;
     const cyc=()=>{e.classList.add("on");setTimeout(()=>e.classList.remove("on"),(+cfg.bnShow||10)*1000)};setTimeout(cyc,3000);bnT=setInterval(cyc,(+cfg.bnEvery||60)*1000)};
-  let chT=null,chSig="",chBusy=false;
-  const chRun=()=>{const w=$("chw"),sg=[cfg.chOn,cfg.chEvery,cfg.chShow,cfg.chSize,cfg.chText,cfg.bnText,cfg.chBottom].join("|");if(sg===chSig)return;chSig=sg;clearInterval(chT);
+  let chT=null,chSig="",chBusy=false;const WA=0.6139,PA=0.5156,SG=[0.055, 0.0196, 0.6269, 0.181];
+  const chRun=()=>{const w=$("chw"),sg=[cfg.chOn,cfg.chEvery,cfg.chShow,cfg.chSize,cfg.chPose,cfg.chStart,cfg.chWalk,cfg.chText,cfg.bnText,cfg.chBottom].join("|");if(sg===chSig)return;chSig=sg;clearInterval(chT);
     if(voiceOnly||chat||cfg.chOn!=="on"){w.style.display="none";return}
-    const go=async()=>{if(chBusy)return;chBusy=true;const U=innerWidth/1920,H=(+cfg.chSize||170)*U,i=$("chi"),b=$("chb"),sx=innerWidth*.6-H/2,ex=innerWidth/2-H-40*U;
-      i.style.height=H+"px";b.innerHTML="<small>UPI</small>"+esc(cfg.chText||cfg.bnText||"GIVE SUPPORT & BE A PART OF THE FAMILY")+" ♥";b.classList.remove("on");
-      w.style.bottom=((cfg.chBottom!=null?+cfg.chBottom:8)*U)+"px";w.style.transition="none";w.style.opacity="0";w.style.transform="translateX("+sx+"px)";w.style.display="flex";void w.offsetWidth;
-      i.classList.add("walk");w.style.transition="transform 4s linear,opacity .6s";w.style.opacity="1";w.style.transform="translateX("+ex+"px)";await sleep(4000);
-      i.classList.remove("walk");b.classList.add("on");await sleep((+cfg.chShow||10)*1000);b.classList.remove("on");await sleep(500);
-      i.classList.add("walk");w.style.transform="translateX("+sx+"px)";await sleep(4000);w.style.opacity="0";await sleep(600);i.classList.remove("walk");w.style.display="none";chBusy=false};
+    const go=async()=>{if(chBusy)return;chBusy=true;const U=innerWidth/1920,H=(+cfg.chSize||220)*U,W=H*WA,PH=(+cfg.chPose||560)*U,PW=PH*PA,s=$("chs"),p=$("chp"),b=$("chb"),sx=(+cfg.chStart||1450)*U,ex=sx-(+cfg.chWalk||500)*U,ms=Math.max(2500,Math.min(9000,Math.abs(sx-ex)/(220*U)*1000)),txt=cfg.chText||cfg.bnText||"GIVE SUPPORT & BE A PART OF THE FAMILY";
+      w.style.width=W+"px";w.style.height=H+"px";w.style.bottom=((cfg.chBottom!=null?+cfg.chBottom:8)*U)+"px";s.style.width=W+"px";s.style.height=H+"px";p.style.width=PW+"px";p.style.height=PH+"px";p.style.left=((W-PW)/2)+"px";
+      const sw=PW*SG[2],sh=PH*SG[3];b.style.left=(SG[0]*100)+"%";b.style.top=(SG[1]*100)+"%";b.style.width=(SG[2]*100)+"%";b.style.height=(SG[3]*100)+"%";b.style.fontSize=Math.max(8,Math.min(sh*.4,.85*Math.sqrt(sw*sh/((txt.length+6)*.69))))+"px";b.textContent="UPI · "+txt;
+      s.style.display="block";s.classList.remove("fl");p.classList.remove("on");p.style.display="none";w.style.transition="none";w.style.opacity="0";w.style.transform="translateX("+sx+"px)";w.style.display="block";void w.offsetWidth;
+      s.classList.add("walk");w.style.transition="transform "+ms+"ms linear,opacity .6s";w.style.opacity="1";w.style.transform="translateX("+ex+"px)";await sleep(ms);
+      s.classList.remove("walk");s.style.display="none";p.style.display="block";void p.offsetWidth;p.classList.add("on");await sleep((+cfg.chShow||10)*1000);
+      p.classList.remove("on");await sleep(450);p.style.display="none";s.style.display="block";s.classList.add("fl","walk");w.style.transform="translateX("+sx+"px)";await sleep(ms);w.style.opacity="0";await sleep(600);s.classList.remove("walk");w.style.display="none";chBusy=false};
     setTimeout(go,5000);chT=setInterval(go,(+cfg.chEvery||240)*1000)};
   const celebrate=()=>{if(voiceOnly)return;const e=document.createElement("div");e.id="cel";
     e.innerHTML='<div class="cp">🎉 GOAL POORA HO GAYA! 🎉<small>'+esc(cfg.goalTitle||"")+'</small></div>'+Array.from({length:26},(_,i)=>'<i style="left:'+(Math.random()*100)+'%;animation-delay:'+(Math.random()*1.5)+'s;font-size:'+(18+Math.random()*20)+'px">'+["🎉","₹","💸","✨"][i%4]+"</i>").join("");
